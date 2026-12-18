@@ -1,0 +1,40 @@
+{
+  "company": "Northwind Coffee",
+  "products": [
+    {
+      "sku": "NW-001",
+      "name": "Espresso",
+      "price_usd": 3.0,
+      "vegan": true
+    },
+    {
+      "sku": "NW-002",
+      "name": "Oat Latte",
+      "price_usd": 5.25,
+      "vegan": true
+    },
+    {
+      "sku": "NW-003",
+      "name": "Cold Brew",
+      "price_usd": 4.5,
+      "vegan": true
+    },
+    {
+      "sku": "NW-004",
+      "name": "Blueberry Muffin",
+      "price_usd": 3.75,
+      "vegan": false,
+      "allergens": [
+        "gluten",
+        "egg",
+        "milk"
+      ]
+    },
+    {
+      "sku": "NW-005",
+      "name": "House Beans 250g",
+      "price_usd": 12.0,
+      "vegan": true
+    }
+  ]
+}
