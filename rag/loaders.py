@@ -1,10 +1,12 @@
 """Turn every supported file in a folder into searchable items."""
 import csv
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from docx import Document
+from PIL import Image
 from pypdf import PdfReader
 
 from rag.chunker import chunk_text
@@ -52,8 +54,18 @@ def load_folder(folder: Path | str) -> list[Item]:
     for path in sorted(Path(folder).iterdir()):
         ext = path.suffix.lower()
         if ext in IMAGE_EXTS:
+            try:
+                with Image.open(path) as img:
+                    img.verify()  # cheap integrity check, no full decode
+            except Exception as err:
+                print(f"Skipped {path.name}: {type(err).__name__}: {err}", file=sys.stderr)
+                continue
             items.append(Item(path.name, "image", str(path.resolve())))
         elif ext in TEXT_LOADERS:
-            text = TEXT_LOADERS[ext](path)
+            try:
+                text = TEXT_LOADERS[ext](path)
+            except Exception as err:  # corrupt, locked or mis-named file: skip, keep going
+                print(f"Skipped {path.name}: {type(err).__name__}: {err}", file=sys.stderr)
+                continue
             items += [Item(path.name, "text", c) for c in chunk_text(text)]
     return items

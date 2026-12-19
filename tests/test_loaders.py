@@ -49,3 +49,13 @@ def test_image_is_image_item_with_path(items):
     imgs = [i for i in items if i.kind == "image"]
     assert len(imgs) == 1
     assert Path(imgs[0].content).name == "store_layout.png"
+
+
+def test_corrupt_file_is_skipped_and_others_still_load(tmp_path, capsys):
+    (tmp_path / "broken.pdf").write_bytes(b"not really a pdf")
+    (tmp_path / "broken.docx").write_bytes(b"not really a docx")
+    (tmp_path / "broken.png").write_bytes(b"not really a png")
+    (tmp_path / "ok.txt").write_text("fine text")
+    items = load_folder(tmp_path)
+    assert [i.source for i in items] == ["ok.txt"]
+    assert "broken.pdf" in capsys.readouterr().err

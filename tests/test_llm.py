@@ -42,3 +42,25 @@ def test_provider_config_missing_key_raises(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         provider_config()
+
+
+def test_provider_config_ollama_needs_no_key(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "ollama")
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    cfg = provider_config()
+    assert cfg["base_url"] == "http://localhost:11434/v1"
+    assert cfg["api_key"]  # SDK needs a non-empty placeholder
+    assert cfg["model"]
+
+
+def test_think_blocks_are_removed():
+    from rag.llm import strip_thinking
+    assert strip_thinking("<think>reasoning...</think>\nThe answer is 8.") == "The answer is 8."
+
+
+def test_missing_image_file_is_skipped_not_crashing(tmp_path):
+    hits = [(Item("gone.png", "image", str(tmp_path / "gone.png")), 0.5),
+            (Item("a.txt", "text", "hello"), 0.4)]
+    parts = build_messages("q", hits)[-1]["content"]
+    assert all(x["type"] == "text" for x in parts)
+    assert any("hello" in x["text"] for x in parts)

@@ -1,11 +1,13 @@
 """Streamlit page: streamlit run app.py"""
+from pathlib import Path
+
 import streamlit as st
 from dotenv import load_dotenv
 
 from ingest import INDEX_DIR, ROOT, main as build_index
 from rag.embedder import GemmaEmbedder
 from rag.index import Index
-from rag.llm import answer, provider_config
+from rag.llm import SETUP_HELP, answer, candidates
 
 load_dotenv(ROOT / ".env")
 st.set_page_config(page_title="Ask my files", page_icon="📂")
@@ -26,15 +28,21 @@ st.title("Ask my files")
 with st.sidebar:
     folder = st.text_input("Folder", str(ROOT / "data"))
     if st.button("Re-index folder"):
-        with st.spinner("Embedding files..."):
-            build_index(folder)
-        index.clear()
-        st.success("Index rebuilt")
+        try:
+            with st.spinner("Embedding files..."):
+                build_index(folder)
+            index.clear()
+            st.success("Index rebuilt")
+        except ValueError as e:  # missing or empty folder
+            st.error(str(e))
     k = st.slider("Sources to retrieve", 1, 10, 5)
     try:
-        cfg = provider_config()
-        st.caption(f"LLM: {cfg['provider']} / {cfg['model']}")
-    except RuntimeError as e:
+        chain = candidates()
+        if chain:
+            st.caption("LLM order: " + " → ".join(f"{c['provider']} ({c['model']})" for c in chain))
+        else:
+            st.warning(SETUP_HELP)
+    except RuntimeError as e:  # e.g. LLM_PROVIDER typo
         st.error(str(e))
 
 if not (INDEX_DIR / "items.json").exists():
@@ -48,13 +56,21 @@ if question:
     with st.chat_message("assistant"):
         try:
             with st.spinner("Thinking..."):
-                st.markdown(answer(question, hits))
+                result = answer(question, hits)
+            st.markdown(result.text)
+            where = "on this computer" if result.provider == "ollama" else "in the cloud"
+            st.caption(f"Answered by {result.provider} / {result.model} ({where})")
+            for note in result.skipped:
+                st.caption(f"Skipped {note}")
         except Exception as e:  # show provider errors instead of a stack trace
-            st.error(f"LLM call failed: {e}")
+            st.error(f"Could not get an answer: {e}")
         with st.expander("Sources"):
             for item, score in hits:
                 st.markdown(f"**{item.source}** · score {score:.3f}")
                 if item.kind == "image":
-                    st.image(item.content, width=300)
+                    if Path(item.content).is_file():
+                        st.image(item.content, width=300)
+                    else:
+                        st.caption("(image file no longer exists; re-index the folder)")
                 else:
                     st.text(item.content[:500])

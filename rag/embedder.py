@@ -11,8 +11,12 @@ class GemmaEmbedder:
         from sentence_transformers import SentenceTransformer
 
         device = "cuda" if torch.cuda.is_available() else "cpu"
-        # float32 on CPU: bfloat16 is slow on most laptop CPUs
-        dtype = torch.float32 if device == "cpu" else torch.bfloat16
+        # CPU: float32 (bfloat16 is slow on most CPUs). GPU: bfloat16 if supported
+        # (RTX 30xx and newer), else float16 for older cards.
+        if device == "cpu":
+            dtype = torch.float32
+        else:
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         self.model = SentenceTransformer(model_id, device=device, model_kwargs={"dtype": dtype})
 
     def embed_documents(self, texts: list[str]) -> np.ndarray:
