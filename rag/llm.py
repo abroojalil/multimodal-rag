@@ -15,6 +15,9 @@ PROVIDERS = {
                "model_env": "OPENAI_MODEL", "model": "gpt-4o-mini"},
 }
 
+# Groq free tier allows 1000 output tokens/min; answers are short anyway
+MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "800"))
+
 SYSTEM = (
     "You answer questions about the user's files. Use only the provided context "
     "(text excerpts and images). Cite sources in square brackets, like [handbook.docx]. "
@@ -57,7 +60,7 @@ def answer(question: str, hits: list[tuple[Item, float]]) -> str:
 
     def ask(with_images: bool) -> str:
         r = client.chat.completions.create(
-            model=cfg["model"], temperature=0.1,
+            model=cfg["model"], temperature=0.1, max_tokens=MAX_TOKENS,
             messages=build_messages(question, hits, with_images),
         )
         return r.choices[0].message.content or ""

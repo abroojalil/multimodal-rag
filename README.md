@@ -12,6 +12,8 @@ Ask questions about a folder of mixed files (docx, pdf, json, png/jpg, sql, csv,
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\python -m pip install sentence-transformers[image] torch pypdf python-docx pillow numpy openai streamlit python-dotenv reportlab pytest
+# NVIDIA GPU (optional, ~35x faster indexing): swap in the CUDA build
+.\.venv\Scripts\python -m pip install --force-reinstall --no-deps torch torchvision --index-url https://download.pytorch.org/whl/cu130
 copy .env.example .env   # then add GROQ_API_KEY or OPENAI_API_KEY
 ```
 
