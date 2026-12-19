@@ -22,7 +22,7 @@ def text_of(items, name):
 def test_every_supported_file_loaded(items):
     sources = {i.source for i in items}
     assert sources == {"handbook.docx", "q3_report.pdf", "products.json",
-                       "store_layout.png", "schema.sql", "sales.csv"}
+                       "store_layout.png", "schema.sql", "sales.csv", "supplier_note.txt"}
 
 
 def test_docx_text(items):

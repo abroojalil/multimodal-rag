@@ -58,6 +58,23 @@ ollama pull gemma3:4b      # 3.3 GB, reads images, fits a 6 GB GPU
 
 Then set `LLM_PROVIDER=ollama` and `LLM_FALLBACK=false` in `.env`. On an RTX 3060 laptop, answers take about 4-9 s after a one-time model load.
 
+## Prompt-injection guard
+
+Before the LLM sees anything, a small classifier checks:
+
+- **the question**: an attack like "ignore previous instructions…" is refused, and the LLM is never called.
+- **every retrieved text chunk**: instructions hidden inside your files (indirect injection) are dropped, and the page names the file. The sample `supplier_note.txt` is a poisoned file that shows this.
+
+| `GUARD=` | Model | Where |
+|---|---|---|
+| `local` (default) | [protectai/deberta-v3-base-prompt-injection-v2](https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2) (~740 MB, Apache-2.0) | this machine, ~0.1 s per check |
+| `groq` | Meta Llama Prompt Guard 2 86M | Groq (needs `GROQ_API_KEY`) |
+| `off` | none | |
+
+If the chosen guard can't load, the other one is tried. If neither loads, the app warns and continues; set `GUARD_REQUIRED=true` to refuse instead. Tune sensitivity with `GUARD_THRESHOLD` (default 0.99 local, 0.9 Groq; the local model scores harmless text up to ~0.7 and attacks ~1.0).
+
+Limits: images are not scanned (the classifiers read text only), and no classifier catches every attack. Treat the guard as one layer of protection, not a guarantee.
+
 ## Layout
 
 | File | Job |
@@ -66,6 +83,7 @@ Then set `LLM_PROVIDER=ollama` and `LLM_FALLBACK=false` in `.env`. On an RTX 306
 | `rag/chunker.py` | ~800-char word chunks with overlap |
 | `rag/embedder.py` | EmbeddingGemma 2 wrapper (query/document prompts, images, CPU/GPU) |
 | `rag/index.py` | build, cosine search, save/load |
+| `rag/guard.py` | prompt-injection check on the question and retrieved chunks |
 | `rag/llm.py` | prompt with sources + images; Ollama/Groq/OpenAI with fallback |
 | `app.py` | Streamlit page |
 
